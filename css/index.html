@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title></title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fascinate+Inline&family=Imperial+Script&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+* {
+    box-sizing: border-box;
+     font-family: "Playfair Display", serif;
+}
+.hi {
+  font-family: "Imperial Script", cursive;
+  color: black;
+}
+
+body {
+    margin: 0;
+    background: linear-gradient(135deg, #ff9a9e, #fad0c4, #fbc2eb);
+    color: #2d3436;
+}
+
+/* HEADER */
+.header {
+    text-align: center;
+    padding: 20px;
+    font-size: 28px;
+    font-weight: 600;
+}
+
+/* LAYOUT */
+.container {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 20px;
+    padding: 20px;
+}
+
+/* CARDS */
+.panel {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 10px 30px rgba(255, 105, 180, 0.3);
+}
+
+/* INPUTS */
+label {
+    font-size: 14px;
+}
+
+select, input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+canvas {
+    border-radius: 16px;
+    background: radial-gradient(circle, #fff, #ffe6f0);
+}
+
+.info {
+    font-size: 13px;
+    opacity: 0.8;
+}
+.image-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.img-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.img-card img {
+    width: 100%;
+    border-radius: 10px;
+    height: 250px;
+    object-fit: cover;
+}
+
+.img-card p {
+    font-size: 13px;
+    margin-top: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">Ger Heat Simulation</div>
+
+<div class="container">
+
+<div class="panel">
+    <h3>Controls</h3>
+
+    <label>Ger Size</label>
+    <select id="size">
+        <option value="5">5 Wall</option>
+        <option value="6">6 Wall</option>
+        <option value="8">8 Wall</option>
+    </select>
+
+    <label>Fuel Type</label>
+    <select id="fuel">
+        <option value="noiton">Noiton (Wet)</option>
+        <option value="bolovsorson">Bolovsorson</option>
+        <option value="huh">Huh (Dry)</option>
+    </select>
+
+    <label>Fuel Mass (kg)</label>
+    <input type="range" id="mass" min="1" max="10" value="2">
+    <div id="massLabel">2 kg</div>
+
+    <div class="info">
+        More pink = more heat<br>
+        Wet fuel = more pollution
+    </div>
+    
+
+</div>
+
+<div class="panel">
+    <canvas id="canvas" width="800" height="400"></canvas>
+    <br><br>
+    <canvas id="chart"></canvas>
+</div>
+<canvas id="chart"></canvas>
+<div class="panel" style="margin-top:20px;">
+    <h3> Experimental Observations (After 30 minutes)</h3>
+
+    <div class="image-grid">
+        <div class="img-card">
+            <img src="1.jpg">
+            <p>Нойтон (Wet)<br> Barely burned</p>
+        </div>
+
+        <div class="img-card">
+            <img src="2.jpg">
+            <p>Боловсорсон<br>Partially burned</p>
+        </div>
+
+        <div class="img-card">
+            <img src="3.jpg">
+            <p>Хөх (Dry)<br>Strong combustion</p>
+        </div>
+    </div>
+</div>
+<h1 class="hi">
+      Team members: Baasanjargal, Tergel, Ulziinaran, Misheel, Nandin, Hishigzaya, Tamir
+    </h1>
+
+</div>
+
+<script>
+
+const gerData = {
+    "5": { vol: 56.5, d: 6.1, h: 2.36 },
+    "6": { vol: 144.1, d: 7.3, h: 2.94 },
+    "8": { vol: 311.5, d: 9.6, h: 3.58 }
+};
+
+const fuelData = {
+    noiton: { Q: 0.52, dT: 2.5, emission: 3 },
+    bolovsorson: { Q: 1.95, dT: 9.3, emission: 2 },
+    huh: { Q: 4.14, dT: 19.8, emission: 1 }
+};
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let chart;
+
+function draw() {
+
+    const size = document.getElementById("size").value;
+    const fuel = document.getElementById("fuel").value;
+    const mass = document.getElementById("mass").value;
+
+    document.getElementById("massLabel").innerText = mass + " kg";
+
+    const ger = gerData[size];
+    const fuelInfo = fuelData[fuel];
+
+    ctx.clearRect(0,0,800,400);
+
+    const centerX = 400;
+    const baseY = 340;
+
+    const scale = 28;
+    const radius = (ger.d / 2) * scale;
+    const height = ger.h * scale;
+
+    // PINK HEAT GLOW
+    const heat = (fuelInfo.Q * mass) / (ger.vol / 50);
+
+    const gradient = ctx.createRadialGradient(centerX, baseY-60, 20, centerX, baseY-60, radius);
+    gradient.addColorStop(0, `rgba(255,105,180,${Math.min(heat,1)})`);
+    gradient.addColorStop(0.5, `rgba(255,182,193,${Math.min(heat*0.6,0.6)})`);
+    gradient.addColorStop(1, "rgba(255,255,255,0)");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,800,400);
+
+    // GER
+    ctx.fillStyle = "#fff";
+    ctx.strokeStyle = "#ff69b4";
+    ctx.lineWidth = 2;
+
+    ctx.fillRect(centerX-radius, baseY-height*0.6, radius*2, height*0.6);
+    ctx.strokeRect(centerX-radius, baseY-height*0.6, radius*2, height*0.6);
+
+    for(let i=-12;i<=12;i++){
+        ctx.beginPath();
+        ctx.moveTo(centerX + i*radius/12, baseY-height*0.6);
+        ctx.lineTo(centerX, baseY-height);
+        ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(centerX, baseY-height, 18, 0, Math.PI*2);
+    ctx.fillStyle = "#ff69b4";
+    ctx.fill();
+
+    // FIRE
+    ctx.fillStyle = "#ff1493";
+    ctx.beginPath();
+    ctx.moveTo(centerX-12, baseY-40);
+    ctx.lineTo(centerX, baseY-75);
+    ctx.lineTo(centerX+12, baseY-40);
+    ctx.fill();
+
+    updateChart(fuelInfo, mass);
+}
+
+function initChart(){
+    const c = document.getElementById("chart").getContext("2d");
+
+    chart = new Chart(c, {
+        type: "bar",
+        data: {
+            labels: ["Heat (kJ)", "ΔT (°C)", "Pollution"],
+            datasets: [{
+                data: [0,0,0],
+                backgroundColor: ["#ff69b4","#ff85c1","#ffb6c1"]
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } }
+        }
+    });
+}
+
+function updateChart(fuelInfo, mass){
+    chart.data.datasets[0].data = [
+        (fuelInfo.Q * mass).toFixed(2),
+        fuelInfo.dT,
+        fuelInfo.emission
+    ];
+    chart.update();
+}
+
+document.getElementById("size").addEventListener("change", draw);
+document.getElementById("fuel").addEventListener("change", draw);
+document.getElementById("mass").addEventListener("input", draw);
+
+initChart();
+draw();
+
+</script>
+
+</body>
+</html>
